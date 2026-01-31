@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Mini ChatGPT</title>
+<link rel="stylesheet" href="/static/style.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&display=swap" rel="stylesheet">
+</head>
+
+<body>
+<div class="chat-container">
+    <div class="chat-header">
+        🤖 Mini ChatGPT
+        <span class="status">● Online</span>
+    </div>
+
+    <div id="chat" class="chat-box">
+        <div class="bot-msg fade-in">
+            Hello! I am Mini ChatGPT. Ask me anything 😊
+        </div>
+    </div>
+
+    <div class="typing" id="typing">Bot is typing<span>.</span><span>.</span><span>.</span></div>
+
+    <div class="chat-input">
+        <input id="msg" type="text" placeholder="Type a message..."
+               onkeydown="if(event.key==='Enter') send()">
+        <button onclick="send()">Send</button>
+    </div>
+</div>
+
+<script>
+function send() {
+    let input = document.getElementById("msg");
+    let msg = input.value.trim();
+    if (!msg) return;
+
+    let chat = document.getElementById("chat");
+    let typing = document.getElementById("typing");
+
+    chat.innerHTML += `<div class="user-msg fade-in">${msg}</div>`;
+    input.value = "";
+    chat.scrollTop = chat.scrollHeight;
+
+    typing.style.display = "block";
+
+    fetch("/chat", {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({message: msg})
+    })
+    .then(res => res.json())
+    .then(data => {
+        typing.style.display = "none";
+        chat.innerHTML += `<div class="bot-msg fade-in">${data.reply}</div>`;
+        chat.scrollTop = chat.scrollHeight;
+    });
+}
+</script>
+</body>
+</html>
