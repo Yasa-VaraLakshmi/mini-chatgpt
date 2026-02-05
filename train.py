@@ -36,7 +36,10 @@ X_train = np.array(X_train)
 y_train = np.array(y_train)
 
 # Model
-model = NeuralNet(len(all_words), 128, len(tags))
+input_size = len(all_words)
+hidden_size = 128
+output_size = len(tags)
+model = NeuralNet(input_size, hidden_size, output_size)
 criterion = torch.nn.CrossEntropyLoss()
 optimizer = torch.optim.Adam(model.parameters(), lr=0.001)
 
@@ -60,6 +63,9 @@ print("Training complete!")
 os.makedirs("data", exist_ok=True)
 torch.save({
     "model_state": model.state_dict(),
+    "input_size": input_size,
+    "hidden_size": hidden_size,
+    "output_size": output_size,
     "all_words": all_words,
     "tags": tags
 }, "data/model.pth")

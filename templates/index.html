@@ -1,62 +1,111 @@
 <!DOCTYPE html>
-<html lang="en">
+<html>
 <head>
-<meta charset="UTF-8">
 <title>Mini ChatGPT</title>
 <link rel="stylesheet" href="/static/style.css">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&display=swap" rel="stylesheet">
 </head>
-
 <body>
-<div class="chat-container">
+
+<div class="chat-shell">
     <div class="chat-header">
-        🤖 Mini ChatGPT
-        <span class="status">● Online</span>
+        <div class="title">Mini ChatGPT</div>
+        <div class="subtitle">Talk, type, or listen.</div>
     </div>
 
     <div id="chat" class="chat-box">
-        <div class="bot-msg fade-in">
-            Hello! I am Mini ChatGPT. Ask me anything 😊
-        </div>
+        <div class="bot-msg">Hello! Talk or type.</div>
     </div>
-
-    <div class="typing" id="typing">Bot is typing<span>.</span><span>.</span><span>.</span></div>
 
     <div class="chat-input">
-        <input id="msg" type="text" placeholder="Type a message..."
-               onkeydown="if(event.key==='Enter') send()">
-        <button onclick="send()">Send</button>
+        <input id="msg" placeholder="Type your message and press Enter..." onkeydown="handleKey(event)" />
+        <button id="micBtn" class="icon-btn" onclick="voice()" title="Voice input">Mic</button>
+        <button id="speakToggle" class="ghost-btn" onclick="toggleSpeak()">Speak: On</button>
     </div>
+    <div id="status" class="status">Ready.</div>
 </div>
 
 <script>
-function send() {
+let speakEnabled = true;
+
+function setStatus(text) {
+    document.getElementById("status").textContent = text;
+}
+
+function send(msg=null) {
     let input = document.getElementById("msg");
-    let msg = input.value.trim();
-    if (!msg) return;
+    let text = msg || input.value;
+    if (!text) return;
 
     let chat = document.getElementById("chat");
-    let typing = document.getElementById("typing");
-
-    chat.innerHTML += `<div class="user-msg fade-in">${msg}</div>`;
+    chat.innerHTML += `<div class="user-msg">${text}</div>`;
     input.value = "";
-    chat.scrollTop = chat.scrollHeight;
-
-    typing.style.display = "block";
 
     fetch("/chat", {
         method: "POST",
-        headers: {"Content-Type": "application/json"},
-        body: JSON.stringify({message: msg})
+        headers: {"Content-Type":"application/json"},
+        body: JSON.stringify({message:text})
     })
     .then(res => res.json())
     .then(data => {
-        typing.style.display = "none";
-        chat.innerHTML += `<div class="bot-msg fade-in">${data.reply}</div>`;
+        chat.innerHTML += `<div class="bot-msg">${data.reply}</div>`;
+        if (speakEnabled) {
+            speak(data.reply);
+        }
         chat.scrollTop = chat.scrollHeight;
+        setStatus("Ready.");
     });
 }
+
+function handleKey(event) {
+    if (event.key === "Enter") {
+        event.preventDefault();
+        send();
+    }
+}
+
+function toggleSpeak() {
+    speakEnabled = !speakEnabled;
+    document.getElementById("speakToggle").textContent = `Speak: ${speakEnabled ? "On" : "Off"}`;
+}
+
+function speak(text) {
+    if (!("speechSynthesis" in window)) return;
+    window.speechSynthesis.cancel();
+    const utterance = new SpeechSynthesisUtterance(text);
+    utterance.rate = 1;
+    window.speechSynthesis.speak(utterance);
+}
+
+// Voice Input
+function voice() {
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SpeechRecognition) {
+        setStatus("Speech recognition not supported in this browser.");
+        return;
+    }
+
+    const recognition = new SpeechRecognition();
+    recognition.lang = "en-US";
+    recognition.interimResults = false;
+    recognition.maxAlternatives = 1;
+
+    setStatus("Listening...");
+    recognition.start();
+
+    recognition.onresult = function(event) {
+        const speech = event.results[0][0].transcript;
+        send(speech);
+    };
+
+    recognition.onerror = function() {
+        setStatus("Mic error. Please try again.");
+    };
+
+    recognition.onend = function() {
+        setStatus("Ready.");
+    };
+}
 </script>
+
 </body>
 </html>

@@ -1,5 +1,4 @@
-torch
 flask
-numpy
+torch
 nltk
-scikit-learn
+numpy
